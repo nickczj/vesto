@@ -21,20 +21,20 @@
     "audit:prod": "node scripts/audit-gate.mjs"
   },
   "dependencies": {
-    "@nuxt/ui": "^4.6.0",
+    "@nuxt/ui": "^4.13.1",
     "@tanstack/vue-table": "^8.21.3",
     "better-sqlite3": "^13.2.0",
     "drizzle-orm": "^0.45.2",
-    "nuxt": "^4.4.2",
+    "nuxt": "^4.7.1",
     "vue": "^3.5.31",
     "vue-router": "^5.0.4",
     "xlsx": "^0.18.5",
     "zod": "^4.3.6"
   },
   "devDependencies": {
-    "@playwright/test": "^1.59.0",
+    "@playwright/test": "^1.65.2",
     "@types/better-sqlite3": "^7.6.13",
-    "@vitest/coverage-v8": "^5.1.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "@vue/language-core": "^3.2.6",
     "drizzle-kit": "^0.31.11",
     "vitest": "^5.1.0",
