@@ -193,9 +193,12 @@
   every package that inherits one. Exceptions live in
   `scripts/audit-gate-lib.mjs`, keyed by GHSA with a reason and a review date;
   the weekly run re-checks them. Current exceptions: `xlsx` (write-only export
-  of self-authored data) and `picomatch` (build/router glob matching, no
+  of self-authored data), `picomatch` (build/router glob matching, no
   user-supplied patterns, not in the built server or client bundle, no patched
-  version). Moderate/low findings are reported and left to Dependabot.
+  version) and `tar` below 8 (reached only through the build's file tracer via
+  `@mapbox/node-pre-gyp`, whose binary lookup never loads it; nothing extracts
+  an archive; no compatible fix). Moderate/low findings are reported and left
+  to Dependabot.
 - Dependabot opens grouped minor/patch PRs weekly; major upgrades
   (`@tanstack/vue-table`, `vitest`, `better-sqlite3`) are separate, deliberate
   changes.
