@@ -27,3 +27,5 @@ logs
 # Playwright
 playwright-report
 /test-results
+# The e2e sign-in's session cookie.
+/playwright/.auth

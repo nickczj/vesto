@@ -1193,6 +1193,106 @@ body {
   font-size: 0.875rem;
 }
 
+/* Sign-in page: one narrow column, the passkey first and the password below. */
+.login-shell {
+  min-height: 100vh;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  padding: 12vh 16px 24px;
+}
+
+.login-panel {
+  width: min(360px, 100%);
+  display: grid;
+  gap: 14px;
+}
+
+.login-header {
+  display: grid;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.login-notice {
+  margin: 0;
+  padding: 6px 0 6px 10px;
+  border-left: 3px solid var(--edge);
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.login-passkey {
+  display: grid;
+  gap: 8px;
+}
+
+.login-button {
+  width: 100%;
+  padding: 8px 12px;
+  font-size: 0.875rem;
+}
+
+.login-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.login-divider::before,
+.login-divider::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--rule);
+}
+
+/* Account › Passkeys. */
+.passkeys {
+  display: grid;
+  gap: 12px;
+}
+
+.passkeys-note {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.passkey-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+
+.passkey-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.passkey-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.passkey-name {
+  font-size: 0.875rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.passkey-meta {
+  font-size: 0.75rem;
+}
+
 @media (max-width: 1000px) {
   .balance-hero {
     grid-template-columns: minmax(0, 1fr);

@@ -109,7 +109,9 @@ the asset count. Do this at least once per quarter and after any schema change.
 Run after any deploy that touches money math, auth, data, or the container layout.
 
 1. `curl -s -o /dev/null -w '%{http_code}\n' https://finance.nickczj.com/api/healthz` → `200`.
-2. The same URL without credentials → `401`; with `-u vesto:<password>` → `200`.
+2. `/api/assets` without credentials → `401` with no `WWW-Authenticate` header;
+   with `-u vesto:<password>` → `200`. `/` without a session → `302` to `/login`
+   (see [Auth](#auth)).
 3. Load the page. Net worth should match the Excel export or a manual sum.
 4. No unexpected `unpriced` badges; if FX is deliberately unavailable, the banner appears.
 5. Create, edit and delete a test liability; refresh; the change persists.
@@ -246,27 +248,89 @@ Losing `deploy/restic-password` makes the off-site copy unreadable. It is the
 one secret that must also exist outside this NAS.
 
 
-## Auth rollout
+## Auth
 
-The app enforces HTTP Basic auth from `server/middleware/auth.ts`. `/api/healthz`
-and static assets stay public; everything else returns 401 until credentials are
-supplied. In production an empty `NUXT_AUTH_PASSWORD` returns 503 rather than
-serving the balance sheet.
+Browsers sign in at `/login`: with a passkey first, or with the
+`NUXT_AUTH_USER` / `NUXT_AUTH_PASSWORD` password as the fallback. A sign-in
+sets a sealed, HttpOnly, Secure, SameSite=Lax session cookie. It lasts 30 days
+from the last use: the app reseals it at most once a day while it is used.
+Scripts keep HTTP Basic on `/api/*`, so the `snapshot` sidecar and the
+`curl -u` checks in this runbook work unchanged. The app never sends
+`WWW-Authenticate`, so a browser never shows the Basic dialog.
 
-1. Add to `../.env`:
+`/api/healthz` and static assets stay public. In production a missing
+`NUXT_AUTH_PASSWORD`, or a `NUXT_APP_SECRET` shorter than 32 characters,
+returns 503 rather than serving the balance sheet, and `deploy/deploy.sh`
+refuses to deploy.
+
+### Rollout: passkeys and the session cookie
+
+1. Before merging, add the session secret to `.env` in the NAS deploy path:
    ```sh
-   NUXT_AUTH_USER=vesto
-   NUXT_AUTH_PASSWORD=<long random value>
+   NUXT_APP_SECRET=<output of: openssl rand -base64 32>
    ```
-   Generate the password with `openssl rand -base64 32`.
-2. Deploy. The deploy script refuses to run while the password is unset or
-   `change_me`.
-3. Verify:
-   ```sh
-   curl -sS -o /dev/null -w '%{http_code}\n' https://finance.nickczj.com/api/healthz   # 200
-   curl -sS -o /dev/null -w '%{http_code}\n' https://finance.nickczj.com/api/assets     # 401
-   curl -sS -u vesto:<password> -o /dev/null -w '%{http_code}\n' https://finance.nickczj.com/api/assets  # 200
-   ```
+   nuxt-auth-utils 0.6 derives the cookie key from `NUXT_APP_SECRET`; it does
+   not read `NUXT_SESSION_PASSWORD`. Keep `NUXT_AUTH_USER` and
+   `NUXT_AUTH_PASSWORD` as they are.
+2. Merge. The deploy workflow ships it; the deploy script refuses to run while
+   the secret is missing or short.
+3. Open https://finance.nickczj.com. It redirects to `/login`. Sign in with the
+   password, then open **Account › Passkeys**, choose **Add a passkey**, and
+   save it in 1Password.
+4. Choose **Account › Sign out**, then **Sign in with passkey** to check it.
+5. Run the smoke tests below.
+
+Rollback: redeploy the previous image. It ignores `NUXT_APP_SECRET` and the
+`passkeys` table, and asks for Basic auth again.
+
+### Smoke tests
+
+```sh
+curl -sS -o /dev/null -w '%{http_code}\n' https://finance.nickczj.com/api/healthz                     # 200
+curl -sS -D - -o /dev/null https://finance.nickczj.com/api/assets | grep -iE '^(HTTP|www-authenticate)' # 401, and no WWW-Authenticate line
+curl -sS -u vesto:<password> -o /dev/null -w '%{http_code}\n' https://finance.nickczj.com/api/assets  # 200
+curl -sS -o /dev/null -w '%{http_code} %{redirect_url}\n' https://finance.nickczj.com/                 # 302 https://finance.nickczj.com/login
+```
+
+### Signing every device out
+
+Sessions live only in the sealed cookie; there is no server-side list to
+revoke. To end every session, replace `NUXT_APP_SECRET` in `.env` and
+recreate the app container from the deploy path:
+
+```sh
+docker compose --project-name vesto-v2 --env-file .env -f deploy/docker-compose.nas.yml \
+  up -d --no-deps vesto-v2
+```
+
+Passkeys and the password keep working. Removing a passkey under
+**Account › Passkeys** stops it signing in, but does not end a session it
+already started. Delete it from 1Password as well.
+
+### Lost passkey
+
+Sign in with the password, remove the old passkey under **Account › Passkeys**,
+and add a new one.
+
+### Locked out of the password
+
+Five wrong passwords from one address lock password sign-in, on the form and in
+Basic headers, for 30 seconds, doubling up to 15 minutes. Behind Traefik every
+browser shares Traefik's address, so the lock covers all browsers; the
+`snapshot` sidecar connects directly and keeps its own count. A passkey still
+signs in. Restarting the app clears the count.
+
+### Passkeys behind the proxy
+
+The RP ID is the hostname the browser used (`finance.nickczj.com`), and the
+expected origin is built from the `Host` and `X-Forwarded-Proto` headers
+Traefik sends (`https://finance.nickczj.com`). Traefik passes both by default.
+If adding or using a passkey fails with "This address cannot use passkeys" or
+"Passkey verification failed", check
+`docker compose ... logs --tail=50 vesto-v2` for `[auth] passkey ... rejected`
+and confirm the router passes the original `Host` header. `NUXT_WEBAUTHN_RP_ID`
+pins the RP ID; changing it later strands every passkey registered under the
+old one.
 
 ## Port binding (done 2026-11-16)
 

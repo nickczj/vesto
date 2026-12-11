@@ -73,6 +73,26 @@ if [[ -z "$(read_env_value NUXT_AUTH_PASSWORD)" ]] || [[ "$(read_env_value NUXT_
   exit 1
 fi
 
+# The sign-in session cookie is sealed with a key Nuxt derives from
+# NUXT_APP_SECRET; without 32+ characters the app answers 503 to everything but
+# healthz. Only the length is checked, so the value is never printed.
+app_secret="$(read_env_value NUXT_APP_SECRET)"
+app_secret="${app_secret#\"}"
+app_secret="${app_secret%\"}"
+if [[ ${#app_secret} -lt 32 ]]; then
+  echo "NUXT_APP_SECRET must be set to 32 or more random characters in ${ENV_FILE} before deploying." >&2
+  echo "Generate one with: openssl rand -base64 32" >&2
+  if [[ -n "$(read_env_value NUXT_SESSION_PASSWORD)" ]]; then
+    echo "NUXT_SESSION_PASSWORD is not read: nuxt-auth-utils 0.6 derives the session key from NUXT_APP_SECRET. Rename it." >&2
+  fi
+  exit 1
+fi
+unset app_secret
+
+if [[ -n "$(read_env_value NUXT_SESSION_PASSWORD)" ]]; then
+  echo "Note: NUXT_SESSION_PASSWORD in ${ENV_FILE} is not read; NUXT_APP_SECRET seals sessions. It can be removed." >&2
+fi
+
 HEALTH_URL="http://${APP_HEALTH_HOST}:${APP_PORT}${APP_HEALTH_PATH}"
 
 COMPOSE_CMD=(

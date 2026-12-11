@@ -11,7 +11,8 @@ Balance-sheet-first personal finance tracker built with Nuxt 4.
   currency, with USD/SGD as the headline pair.
 - Manual CRUD dialogs, an Excel export, and per-device view settings.
 - 45-second auto-refresh while the tab is visible, plus manual refresh.
-- Consistent daily SQLite snapshots, an encrypted off-site copy, and HTTP Basic auth in production.
+- Consistent daily SQLite snapshots, an encrypted off-site copy, and passkey sign-in with a
+  password fallback in production.
 
 ## Documentation
 - [AGENTS.md](./AGENTS.md)
@@ -40,8 +41,14 @@ migration under `server/database/migrations/`.
 ## Environment Variables
 - `NUXT_DATABASE_PATH` (default: `./data/vesto-v2.db`)
 - `NUXT_VESTO_GO_BASE_URL` (default: `http://localhost:8080`)
-- `NUXT_AUTH_USER` (default: `vesto`) and `NUXT_AUTH_PASSWORD` — HTTP Basic auth.
-  Production returns 503 until a password is configured; `/api/healthz` stays public.
+- `NUXT_AUTH_USER` (default: `vesto`) and `NUXT_AUTH_PASSWORD` — the owner's password:
+  the fallback on the `/login` form, and HTTP Basic on `/api/*` for scripts such as the
+  snapshot sidecar.
+- `NUXT_APP_SECRET` — 32+ random characters; seals the 30-day sign-in session cookie.
+  Rotating it signs every device out. Production returns 503 until both it and the
+  password are configured; `/api/healthz` stays public.
+- `NUXT_WEBAUTHN_RP_ID` (optional) — pins the passkey relying party ID. By default it is
+  the request's hostname (`finance.nickczj.com` behind the proxy, `localhost` in dev).
 - `BACKUP_RETENTION_DAYS` (default: `14`) and `BACKUP_INTERVAL_SECS` (default: `86400`)
   for the NAS backup service.
 - `SNAPSHOT_APP_URL` (default: `http://vesto-v2:3000`), `SNAPSHOT_HOUR_SGT`
@@ -58,6 +65,8 @@ migration under `server/database/migrations/`.
 - `GET /api/instruments/resolve?symbol=&market=` — ticker lookup for the add/edit dialog
 - `GET /api/history?days=365` — daily valuation history and read-time drawdown
 - `POST /api/snapshots` — authenticated, idempotent daily capture
+- `POST /api/auth/login`, `POST /api/webauthn/authenticate` — password and passkey sign-in
+- `POST /api/webauthn/register`, `GET /api/passkeys`, `DELETE /api/passkeys/:id` — passkeys
 - `GET /api/healthz`
 
 ## Backups
@@ -115,7 +124,8 @@ This repo includes an automated deploy workflow at `.github/workflows/deploy-nas
    mkdir -p /srv/vesto-v2/deploy /srv/vesto-v2/data /srv/vesto-v2/backups
    ```
 3. Place runtime env file at `/srv/vesto-v2/.env` (copy from `.env.example` and fill real values).
-   `NUXT_AUTH_PASSWORD` is required; the deploy script refuses to run with it unset or `change_me`.
+   `NUXT_AUTH_PASSWORD` and `NUXT_APP_SECRET` are required; the deploy script refuses to run
+   while the password is unset or `change_me`, or the secret is shorter than 32 characters.
 4. Ensure deploy user can run Docker and SSH login from GitHub Actions key is allowed.
 5. Configure your existing NAS reverse proxy to route `finance.nickczj.com` to `${APP_PORT}` and keep Tailscale/private access policy enabled.
 
@@ -128,7 +138,10 @@ Important runtime env notes:
 - `HOST` should be `0.0.0.0` and `PORT` should match `APP_CONTAINER_PORT`.
 - `NUXT_DATABASE_PATH` should be `/data/vesto-v2.db` for persistent SQLite storage.
 - `NUXT_VESTO_GO_BASE_URL` can use shared Docker DNS (`http://vesto-api:8080`) when both stacks are on `SHARED_DOCKER_NETWORK`.
-- `NUXT_AUTH_USER` / `NUXT_AUTH_PASSWORD` protect every route except `/api/healthz` and static assets.
+- Every route except `/api/healthz`, static assets and the sign-in page and endpoints needs a
+  sign-in: a session from `/login` (passkey or `NUXT_AUTH_USER` / `NUXT_AUTH_PASSWORD`), or HTTP
+  Basic on `/api/*`. `NUXT_APP_SECRET` seals the session cookie. See
+  [deploy/RUNBOOK.md](./deploy/RUNBOOK.md#auth).
 - `BACKUP_RETENTION_DAYS` (default `14`) and `BACKUP_INTERVAL_SECS` (default `86400`) control snapshots.
   The off-site copy reads R2 credentials from `.env.offsite`; see `deploy/offsite.env.example`.
 

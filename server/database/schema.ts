@@ -79,6 +79,28 @@ export const valuationHistory = sqliteTable('valuation_history', {
   isComplete: integer('is_complete', { mode: 'boolean' }).notNull(),
 })
 
+/**
+ * WebAuthn credentials that can sign the owner in. There is one owner, so a
+ * passkey belongs to no user row. The public key and credential id are stored
+ * base64url-encoded, as SimpleWebAuthn returns them.
+ */
+export const passkeys = sqliteTable('passkeys', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  credentialId: text('credential_id').notNull(),
+  publicKey: text('public_key').notNull(),
+  counter: integer('counter').notNull().default(0),
+  backedUp: integer('backed_up', { mode: 'boolean' }).notNull().default(false),
+  /** JSON array of the authenticator's transports, or null when it reported none. */
+  transports: text('transports'),
+  aaguid: text('aaguid'),
+  /** The name given when it was added; null shows as "Passkey". */
+  name: text('name'),
+  createdAt: text('created_at').notNull(),
+  lastUsedAt: text('last_used_at'),
+}, table => ({
+  credentialIdUnique: uniqueIndex('passkeys_credential_id_unique').on(table.credentialId),
+}))
+
 export type AssetEntryRow = typeof assetEntries.$inferSelect
 export type AssetEntryInsert = typeof assetEntries.$inferInsert
 
