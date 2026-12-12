@@ -43,6 +43,13 @@
       "when": 1794973972172,
       "tag": "0005_ex_cpf_history",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797005832296,
+      "tag": "0006_passkeys",
+      "breakpoints": true
     }
   ]
 }

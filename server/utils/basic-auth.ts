@@ -35,6 +35,19 @@ export function safeEqual(left: string, right: string): boolean {
   return timingSafeEqual(digest(left), digest(right))
 }
 
+/**
+ * The owner's credentials, compared in constant time. Used by the Basic header
+ * and the sign-in form alike. An empty expected password never matches.
+ */
+export function credentialsMatch(supplied: BasicCredentials, expected: BasicCredentials): boolean {
+  // Evaluate both comparisons so a wrong username does not skip the password
+  // comparison.
+  const userMatches = safeEqual(supplied.user, expected.user)
+  const passwordMatches = safeEqual(supplied.password, expected.password)
+
+  return userMatches && passwordMatches && expected.password.length > 0
+}
+
 export function isAuthorized(
   header: string | null | undefined,
   expected: BasicCredentials,
@@ -42,10 +55,5 @@ export function isAuthorized(
   const supplied = parseBasicAuthorization(header)
   if (!supplied) return false
 
-  // Evaluate both comparisons so a wrong username does not skip the password
-  // comparison.
-  const userMatches = safeEqual(supplied.user, expected.user)
-  const passwordMatches = safeEqual(supplied.password, expected.password)
-
-  return userMatches && passwordMatches
+  return credentialsMatch(supplied, expected)
 }

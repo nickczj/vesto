@@ -15,6 +15,45 @@ const BLOCKING_SEVERITIES = new Set(['critical', 'high'])
 const SEVERITY_ORDER = { critical: 0, high: 1, moderate: 2, low: 3 }
 
 /**
+ * node-tar before 8.0.0: archive extraction can write outside the target
+ * directory. The only path to it is nuxt → nitropack → @vercel/nft →
+ * @mapbox/node-pre-gyp. The build's file tracer evaluates node-pre-gyp's binary
+ * lookup and nothing else; tar is loaded only by node-pre-gyp's `install` and
+ * `package` commands, which never run here. No archive is extracted at build
+ * time or by the running server. node-pre-gyp 2.0.3, the latest, requires
+ * tar ^7, so there is no compatible fix yet.
+ */
+const TAR_UNDER_BUILD_TRACER = {
+  package: 'tar',
+  reason: 'only via @vercel/nft → @mapbox/node-pre-gyp, whose binary lookup never loads tar; no archive is extracted at build time or at runtime; node-pre-gyp 2.0.3 (latest) requires tar ^7',
+  reviewAfter: '2027-03-12',
+}
+
+const TAR_ADVISORIES = [
+  'GHSA-25mm-r35j-6hgm',
+  'GHSA-343g-5v7x-x325',
+  'GHSA-3wwj-8j6r-q339',
+  'GHSA-4pf9-5fpx-xmr6',
+  'GHSA-5qxq-cgm8-6j7r',
+  'GHSA-6wwr-g865-f46r',
+  'GHSA-72fp-85cc-g945',
+  'GHSA-7c32-79xj-j3jp',
+  'GHSA-9239-v992-p74f',
+  'GHSA-98v3-7xjr-fg83',
+  'GHSA-9hmx-4f52-v64x',
+  'GHSA-ffhw-4r4q-5cwv',
+  'GHSA-gvrf-jx37-rjv5',
+  'GHSA-hqgx-p3r3-2cfg',
+  'GHSA-jmj2-9c5q-vw73',
+  'GHSA-mhqm-9wj8-w7r4',
+  'GHSA-mpg7-vg3p-wc3m',
+  'GHSA-qv2w-fc3h-pm27',
+  'GHSA-rgjp-p5j7-w36x',
+  'GHSA-wpwg-r92p-fjjh',
+  'GHSA-xm6h-2993-3ch9',
+]
+
+/**
  * Accepted advisories, keyed by GHSA id.
  *
  * Every entry needs a concrete risk argument, not just "no fix available", and
@@ -46,6 +85,7 @@ export const ACCEPTED_ADVISORIES = new Map([
       reviewAfter: '2027-02-18',
     },
   ],
+  ...TAR_ADVISORIES.map(id => [id, TAR_UNDER_BUILD_TRACER]),
 ])
 
 function ghsaId(url) {

@@ -22,10 +22,13 @@
   },
   "dependencies": {
     "@nuxt/ui": "^4.6.0",
+    "@simplewebauthn/browser": "^14.2.0",
+    "@simplewebauthn/server": "^14.2.0",
     "@tanstack/vue-table": "^8.21.3",
     "better-sqlite3": "^13.2.0",
     "drizzle-orm": "^0.45.2",
     "nuxt": "^4.4.2",
+    "nuxt-auth-utils": "^0.6.4",
     "vue": "^3.5.31",
     "vue-router": "^5.0.4",
     "xlsx": "^0.18.5",

@@ -167,7 +167,11 @@ describe('audit gate advisories', () => {
   })
 
   it('warns about a stale exception without failing', () => {
-    const accepted = new Map(ACCEPTED_ADVISORIES)
+    // Only the exceptions this fixture reports, so the real list can grow
+    // without every new entry counting as stale here.
+    const accepted = new Map(
+      [...ACCEPTED_ADVISORIES].filter(([id]) => [PICOMATCH, XLSX_PROTOTYPE, XLSX_REDOS].includes(id.toLowerCase())),
+    )
     accepted.set('GHSA-stale-0000-0000', {
       package: 'stale',
       reason: 'test',

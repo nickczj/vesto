@@ -33,6 +33,7 @@
         <UButton size="xs" color="neutral" variant="ghost" class="header-control" @click="onToggleTheme">
           Theme
         </UButton>
+        <AccountMenu @error="onAccountError" />
         <UDropdownMenu :items="addItems" :content="{ align: 'end' }">
           <UButton size="xs" class="primary-action">
             Add <span class="button-caret" aria-hidden="true">▾</span>
@@ -479,6 +480,10 @@ async function onRefresh() {
 
 function onToggleTheme() {
   toggleTheme()
+}
+
+function onAccountError(message: string) {
+  errorMessage.value = message
 }
 
 function onToggleHideValues() {

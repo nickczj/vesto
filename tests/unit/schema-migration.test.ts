@@ -60,7 +60,7 @@ describe('schema migrations', () => {
     const applied = useSqlite()
       .prepare('SELECT COUNT(*) AS n FROM __drizzle_migrations')
       .get() as { n: number }
-    expect(applied.n).toBe(6)
+    expect(applied.n).toBe(7)
 
     const history = useSqlite()
       .prepare("SELECT COUNT(*) AS n FROM pragma_table_info('valuation_history')")
@@ -93,5 +93,30 @@ describe('schema migrations', () => {
 
     expect(() => insert('HKD')).not.toThrow()
     expect(() => insert('EUR')).toThrow(/CHECK constraint failed/)
+  })
+
+  it('creates the passkeys table with one row per credential', () => {
+    initDbPlugin()
+
+    const columns = useSqlite()
+      .prepare("SELECT name FROM pragma_table_info('passkeys') ORDER BY cid")
+      .all() as Array<{ name: string }>
+    expect(columns.map(column => column.name)).toEqual([
+      'id',
+      'credential_id',
+      'public_key',
+      'counter',
+      'backed_up',
+      'transports',
+      'aaguid',
+      'name',
+      'created_at',
+      'last_used_at',
+    ])
+
+    const index = useSqlite()
+      .prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'index' AND name = 'passkeys_credential_id_unique'")
+      .get() as { n: number }
+    expect(index.n).toBe(1)
   })
 })

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  credentialsMatch,
   isAuthorized,
   parseBasicAuthorization,
   safeEqual,
@@ -58,5 +59,19 @@ describe('basic auth comparison', () => {
   it('handles non-ASCII credentials', () => {
     const unicode = { user: 'vesto', password: 'pässwörd' }
     expect(isAuthorized(header(unicode.user, unicode.password), unicode)).toBe(true)
+  })
+})
+
+describe('sign-in form credentials', () => {
+  it('uses the same comparison as the Basic header', () => {
+    expect(credentialsMatch({ ...expected }, expected)).toBe(true)
+    expect(credentialsMatch({ user: expected.user, password: 'wrong' }, expected)).toBe(false)
+    expect(credentialsMatch({ user: 'someone', password: expected.password }, expected)).toBe(false)
+  })
+
+  it('never matches when no password is configured', () => {
+    const unset = { user: 'vesto', password: '' }
+    expect(credentialsMatch({ user: 'vesto', password: '' }, unset)).toBe(false)
+    expect(isAuthorized(header('vesto', ''), unset)).toBe(false)
   })
 })

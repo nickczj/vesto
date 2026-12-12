@@ -111,3 +111,21 @@ export const liabilityPatchSchema = z.object({
   notes: z.string().trim().max(300).optional().nullable(),
   externalId: z.string().trim().min(1).max(120).optional().nullable(),
 })
+
+/** The fallback sign-in form. Lengths are bounded so a huge body is refused early. */
+export const passwordSignInSchema = z.object({
+  username: z.string().max(200),
+  password: z.string().min(1, 'password is required').max(1024),
+})
+
+export const PASSKEY_NAME_MAX_LENGTH = 60
+
+/**
+ * The `user` nuxt-auth-utils posts with a passkey registration. The owner's
+ * name comes from the server, so only the optional label is taken from it.
+ */
+export const passkeyRegistrationUserSchema = z.object({
+  userName: z.string().min(1).max(200),
+  displayName: z.string().max(200).optional(),
+  name: z.string().trim().max(PASSKEY_NAME_MAX_LENGTH).optional().nullable(),
+})
