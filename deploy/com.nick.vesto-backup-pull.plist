@@ -26,6 +26,12 @@
   </array>
   <key>EnvironmentVariables</key>
   <dict>
+    <key>NAS_HOST</key>
+    <string>nas-vesto-pull</string>
+    <key>NAS_PORT</key>
+    <string>2224</string>
+    <key>NAS_USER</key>
+    <string>pull</string>
     <key>VESTO_BACKUP_DIR</key>
     <string>/Users/nick/Backups/vesto</string>
   </dict>

@@ -132,7 +132,35 @@ launchd runs a missed calendar job on wake. Each file is checked with
 minutes old are transferred, so a file cannot be caught mid-write. The transfer
 uses tar over SSH because macOS openrsync cannot talk to the NAS's rsync 3.4.1.
 
-Install on the Mac mini:
+The job logs in with its own key, `~/.ssh/vesto_pull_ecdsa`, through the
+`nas-vesto-pull` alias: port 2224, user `pull`, home-lab's `vesto-backup-ssh`
+container. The container mounts the snapshots read-only and answers every
+login with the same `find | tar`, so the key can do nothing else. The plist
+sets `NAS_HOST`, `NAS_PORT` and `NAS_USER` because the script passes the port
+and user on the command line, which beats the alias. The Mac's other SSH keys
+ask for Touch ID, so the job can't use them.
+
+Install on the Mac mini. The key has no passphrase; its public half goes in
+home-lab's `vesto-backup-ssh/authorized_keys`, and the alias in
+`~/.ssh/config`:
+
+```sh
+ssh-keygen -t ecdsa -b 384 -N '' -C vesto-backup-pull@nick-mini-m4 -f ~/.ssh/vesto_pull_ecdsa
+```
+
+```text
+Host nas-vesto-pull
+  HostName 192.168.0.228
+  Port 2224
+  User pull
+  IdentityFile ~/.ssh/vesto_pull_ecdsa
+  IdentitiesOnly yes
+  IdentityAgent none
+  ControlPath none
+  BatchMode yes
+```
+
+Then load the job:
 
 ```sh
 cp deploy/com.nick.vesto-backup-pull.plist ~/Library/LaunchAgents/
