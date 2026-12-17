@@ -244,6 +244,10 @@
 - Dependabot opens grouped minor/patch PRs weekly; major upgrades
   (`@tanstack/vue-table`, `vitest`, `better-sqlite3`) are separate, deliberate
   changes.
+- Workflow actions are pinned to full commit SHAs with the release in a
+  comment (`actions/checkout@<sha> # v4.4.0`), so a moved tag can't change
+  what runs with the deploy secrets. Dependabot updates both; pin any new
+  action the same way.
 - The security workflow runs the production audit on PRs, `main` pushes and
   weekly. It does not replace the deploy workflow's tests.
 - Pull requests run unit tests, typecheck and the Playwright suite in
