@@ -108,7 +108,7 @@ This repo includes an automated deploy workflow at `.github/workflows/deploy-nas
 - `NAS_HOST`
 - `NAS_PORT`
 - `NAS_USER`
-- `NAS_SSH_KEY`
+- `NAS_SSH_KEY` (a deploy-only key; see below)
 - `NAS_DEPLOY_PATH` (absolute path only, for example `/srv/vesto-v2`)
 - `GHCR_USERNAME`
 - `GHCR_TOKEN`
@@ -116,6 +116,14 @@ This repo includes an automated deploy workflow at `.github/workflows/deploy-nas
 - `TS_OAUTH_SECRET`
 
 `NAS_HOST` should be the NAS Tailscale hostname/IP (for example `my-nas.your-tailnet.ts.net`), not a public internet IP.
+
+`NAS_SSH_KEY` is the private half of a key that only this deploy uses (ECDSA
+P-384, made Dec 2026); no other copy exists. The NAS user trusts it only from
+tailnet addresses, with this line in `~/.ssh/authorized_keys`:
+`restrict,from="100.64.0.0/10,fd7a:115c:a1e0::/48" ecdsa-sha2-nistp384 … vesto-deploy@github-actions-2026-12`.
+To rotate it, make a new key, swap that line, run
+`gh secret set NAS_SSH_KEY -R nickczj/vesto < key`, and delete the local copy.
+Don't put a personal key here.
 
 ### One-time NAS bootstrap
 1. Install Docker Engine + Docker Compose plugin.
